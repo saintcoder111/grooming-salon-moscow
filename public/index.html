@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лапки и Хвост: груминг для собак в Москве</title>
+<meta name="description" content="Груминг для собак в Москве. Запись онлайн.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/">Лапки и Хвост</a>
+    <nav aria-label="Основное меню">
+      <a href="#services">Услуги</a>
+      <a href="#booking">Запись</a>
+      <a href="#contacts">Контакты</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div class="hero-text">
+    <h1>Груминг для собак в Москве</h1>
+    <p class="lead">Запишитесь онлайн, а мы подберём мастера и время.</p>
+    <p class="actions"><a class="btn" href="#booking">Записаться</a> <a href="#services">Смотреть услуги</a></p>
+  </div>
+  <figure class="slot">
+    <figcaption>Здесь будет фото салона.</figcaption>
+  </figure>
+</section>
+
+<section id="services" class="wrap section">
+  <h2>Услуги</h2>
+  <ul class="rows" id="svcList">
+    <li><h3>Комплексный груминг</h3><p>Купание, стрижка, уход за когтями и ушами.</p></li>
+    <li><h3>Гигиеническая стрижка</h3><p>Аккуратно убираем шерсть там, где она мешает.</p></li>
+    <li><h3>Купание и сушка</h3><p>Шампунь под тип шерсти и спокойная сушка.</p></li>
+    <li><h3>Тримминг</h3><p>Удаляем отмершую шерсть у жёсткошёрстных пород.</p></li>
+    <li><h3>Стрижка когтей</h3><p>Быстро и бережно.</p></li>
+  </ul>
+  <p class="note">Цены появятся здесь после открытия.</p>
+</section>
+
+<section id="booking" class="wrap section">
+  <h2>Запись на груминг</h2>
+  <noscript><p>Для записи нужен включённый JavaScript.</p></noscript>
+
+  <div id="guest" class="cols">
+    <form id="regForm">
+      <h3>Регистрация</h3>
+      <label>Имя<input name="name" required maxlength="80" autocomplete="name"></label>
+      <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Телефон<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+      <label>Пароль, от 10 символов<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+      <label class="check"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных, <a href="privacy.html">политика</a></label>
+      <button class="btn">Зарегистрироваться</button>
+    </form>
+    <form id="loginForm">
+      <h3>Вход</h3>
+      <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn">Войти</button>
+    </form>
+  </div>
+
+  <div id="user" hidden>
+    <p>Здравствуйте, <strong id="uName"></strong>. <button id="logout" class="textbtn" type="button">Выйти</button> <button id="delAcc" class="textbtn" type="button">Удалить аккаунт</button></p>
+    <div class="cols">
+      <div>
+        <h3>Мои питомцы</h3>
+        <ul class="plain" id="pets"></ul>
+        <form id="petForm">
+          <label>Кличка<input name="name" required maxlength="40"></label>
+          <label>Вид<select name="kind"><option value="dog">Собака</option><option value="cat">Кошка</option></select></label>
+          <label>Порода<input name="breed" maxlength="60"></label>
+          <button class="btn">Добавить питомца</button>
+        </form>
+      </div>
+      <div>
+        <h3>Новая запись</h3>
+        <form id="apptForm">
+          <label>Питомец<select name="pet_id" id="petSel" required></select></label>
+          <label>Услуга<select name="service" id="svcSel" required></select></label>
+          <label>Дата и время<input type="datetime-local" name="starts_at" required></label>
+          <button class="btn">Записаться</button>
+        </form>
+        <h3>Мои записи</h3>
+        <ul class="plain" id="appts"></ul>
+      </div>
+    </div>
+  </div>
+  <p id="msg" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<footer id="contacts">
+  <div class="wrap">
+    <p>Адрес и телефон появятся здесь после открытия.</p>
+    <p><a href="privacy.html">Политика обработки персональных данных</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
