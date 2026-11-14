@@ -8,7 +8,11 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const PROD = process.env.NODE_ENV === 'production';
+// Secure для cookie включён всегда, кроме явного NODE_ENV=development
+const SECURE_COOKIES = process.env.NODE_ENV !== 'development';
+// Сколько прокси стоит перед сервером. 0 = прямое подключение, заголовку X-Forwarded-For не верим
+const TRUST_PROXY_HOPS = Number.parseInt(process.env.TRUST_PROXY_HOPS || '0', 10);
+
 fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
 const db = new Database(path.join(__dirname, 'data', 'salon.db'));
 db.pragma('journal_mode = WAL');
@@ -22,7 +26,7 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password', 12);
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+if (Number.isInteger(TRUST_PROXY_HOPS) && TRUST_PROXY_HOPS > 0) app.set('trust proxy', TRUST_PROXY_HOPS);
 app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
 
@@ -45,6 +49,9 @@ const authLimiter = rateLimit({
   message: { error: 'Слишком много попыток. Подождите 15 минут.' },
 });
 
+// Express 4 сам не ловит ошибки в async-обработчиках, поэтому передаём их дальше вручную
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
 function parseCookies(req) {
   const out = {};
   (req.headers.cookie || '').split(';').forEach((p) => {
@@ -56,7 +63,7 @@ function parseCookies(req) {
 function startSession(res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?,?,?)').run(sha(token), userId, now() + SESSION_SEC);
-  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_SEC}${PROD ? '; Secure' : ''}`);
+  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_SEC}${SECURE_COOKIES ? '; Secure' : ''}`);
 }
 function auth(req, res, next) {
   const token = parseCookies(req).sid;
@@ -72,13 +79,13 @@ const adminOnly = (req, res, next) => (req.user.role === 'admin' ? next() : res.
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
-app.post('/api/register', authLimiter, (req, res) => {
+app.post('/api/register', authLimiter, wrap(async (req, res) => {
   const email = str(req.body.email, 254).toLowerCase(), name = str(req.body.name, 80), phone = str(req.body.phone, 20);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   if (!validEmail(email) || !name || password.length < 10 || password.length > 128)
     return res.status(400).json({ error: 'Проверьте поля. Пароль: от 10 символов.' });
   if (req.body.consent !== true) return res.status(400).json({ error: 'Нужно согласие на обработку персональных данных' });
-  const hash = bcrypt.hashSync(password, 12);
+  const hash = await bcrypt.hash(password, 12);
   try {
     const r = db.prepare('INSERT INTO users (email, name, phone, password_hash, consent_at) VALUES (?,?,?,?,?)').run(email, name, phone, hash, now());
     startSession(res, r.lastInsertRowid);
@@ -86,16 +93,17 @@ app.post('/api/register', authLimiter, (req, res) => {
   } catch (e) {
     res.status(409).json({ error: 'Не удалось зарегистрироваться. Возможно, e-mail уже занят.' });
   }
-});
+}));
 
-app.post('/api/login', authLimiter, (req, res) => {
+app.post('/api/login', authLimiter, wrap(async (req, res) => {
   const email = str(req.body.email, 254).toLowerCase();
   const password = typeof req.body.password === 'string' ? req.body.password.slice(0, 128) : '';
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   const fail = () => res.status(401).json({ error: 'Неверный e-mail или пароль' });
-  if (!u) { bcrypt.compareSync(password, DUMMY_HASH); return fail(); }
+  if (!u) { await bcrypt.compare(password, DUMMY_HASH); return fail(); }
   if (u.locked_until > now()) return res.status(429).json({ error: 'Аккаунт временно заблокирован. Попробуйте позже.' });
-  if (!bcrypt.compareSync(password, u.password_hash)) {
+  const ok = await bcrypt.compare(password, u.password_hash);
+  if (!ok) {
     const fails = u.failed_logins + 1;
     db.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
       .run(fails >= MAX_FAILS ? 0 : fails, fails >= MAX_FAILS ? now() + LOCK_SEC : 0, u.id);
@@ -104,7 +112,7 @@ app.post('/api/login', authLimiter, (req, res) => {
   db.prepare('UPDATE users SET failed_logins = 0, locked_until = 0 WHERE id = ?').run(u.id);
   startSession(res, u.id);
   res.json({ ok: true });
-});
+}));
 
 app.post('/api/logout', auth, (req, res) => {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha(parseCookies(req).sid));
