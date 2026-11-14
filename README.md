@@ -2,14 +2,26 @@
 
 Node.js, Express и SQLite. Регистрация, вход, питомцы, онлайн-запись, админ-API. Дизайн: editorial (скилл Hallmark).
 
-## Запуск
+## Запуск на своём компьютере (Windows PowerShell)
+
+Нужен Node.js 22 LTS. На более новых версиях Node готового модуля better-sqlite3 может не быть.
 
 ```
-npm install
-npm start
+npm.cmd install
+$env:NODE_ENV = 'development'
+npm.cmd start
 ```
 
-Открыть http://localhost:3000. Админ: `ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/make-admin.js`.
+Открыть http://localhost:3000. Переменная NODE_ENV=development нужна только на своём компьютере: без неё cookie получают флаг Secure и могут не работать по обычному HTTP.
+
+Админ: `$env:ADMIN_EMAIL='...'; $env:ADMIN_PASSWORD='...'; node scripts/make-admin.js`.
+
+## Настройки для сервера
+
+Сервер не читает файл .env, переменные задаются при запуске (см. .env.example).
+
+- NODE_ENV: на боевом сервере не задавайте development. Тогда cookie всегда с флагом Secure, сайт должен работать только по HTTPS.
+- TRUST_PROXY_HOPS: сколько прокси стоит перед сайтом. По умолчанию 0. Если сайт за одним прокси (nginx), поставьте 1, и прокси обязан перезаписывать заголовок X-Forwarded-For. Неверное значение позволяет обойти лимит попыток входа.
 
 ## База данных и закон РФ
 
